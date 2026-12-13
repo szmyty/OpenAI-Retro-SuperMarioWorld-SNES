@@ -1,16 +1,15 @@
-import retro 
+import argparse
+from functools import partial
+
+import retro
 import numpy as np
 ##pip install opencv-python to install cv2
 import cv2
 import neat
 import pickle
 
-# Play this retro game at this level.
-env = retro.make('SuperMarioWorld-Snes', 'DonutPlains1.state')
 
-imgarray = []
-
-def eval_genomes(genomes, config):
+def eval_genomes(genomes, config, *, env):
     
     for genome_id, genome in genomes:
         ob = env.reset()
@@ -157,19 +156,40 @@ def eval_genomes(genomes, config):
 
             genome.fitness = fitness_current
             
-config = neat.Config(neat.DefaultGenome, neat.DefaultReproduction,
-                     neat.DefaultSpeciesSet, neat.DefaultStagnation, 
-                     'config-feedforward')
+def main():
+    parser = argparse.ArgumentParser(description="Train the NEAT population.")
+    parser.add_argument(
+        "--resume",
+        metavar="CHECKPOINT",
+        help="Resume from a trusted neat-checkpoint file created during training.",
+    )
+    args = parser.parse_args()
 
-p = neat.Population(config)
+    if args.resume:
+        population = neat.Checkpointer.restore_checkpoint(args.resume)
+    else:
+        config = neat.Config(
+            neat.DefaultGenome,
+            neat.DefaultReproduction,
+            neat.DefaultSpeciesSet,
+            neat.DefaultStagnation,
+            "config-feedforward",
+        )
+        population = neat.Population(config)
 
-p.add_reporter(neat.StdOutReporter(True))
-stats = neat.StatisticsReporter()
-p.add_reporter(stats)
-p.add_reporter(neat.Checkpointer(10))
+    population.add_reporter(neat.StdOutReporter(True))
+    population.add_reporter(neat.StatisticsReporter())
+    population.add_reporter(neat.Checkpointer(generation_interval=1))
 
-winner = p.run(eval_genomes)
+    env = retro.make("SuperMarioWorld-Snes", "DonutPlains1.state")
+    try:
+        winner = population.run(partial(eval_genomes, env=env))
+    finally:
+        env.close()
 
-with open('winner.pkl', 'wb') as output:
-    pickle.dump(winner, output, 1)
+    with open("winner.pkl", "wb") as output:
+        pickle.dump(winner, output, 1)
 
+
+if __name__ == "__main__":
+    main()

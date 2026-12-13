@@ -20,11 +20,21 @@ To create a conda environment (optional), you need to install Anaconda (found at
 `conda create --name myenv`
 
 Once you do that, you need to download the config-feedforward file and SuperMarioWorldAI-NEAT.py file into the same directory as each other. Then, run the program by typing this command:
-`python SuperMarioWorld-Snes.py`
+`python SuperMarioWorldAI-NEAT.py`
 
 If that doesn't work, you may need to place the files into the same directory as the NEAT library (not sure on this).
 
 If neither that does work, run `SuperMarioWorldAI-NEAT.py` in `OpenAI-Retro-SuperMarioWorld-SNES`
+
+## Save and resume training
+
+Run the training script from the directory containing `config-feedforward`. At the end of each completed generation, NEAT writes a `neat-checkpoint-N` file to the current directory. Wait for the checkpoint to be written before stopping training, then restart with the latest checkpoint:
+
+```sh
+python SuperMarioWorldAI-NEAT.py --resume neat-checkpoint-12
+```
+
+Use a checkpoint you created and the same NEAT-Python version on both runs. Checkpoints use Python pickle and must come from a trusted source. A checkpoint saves the training population. When training finds a winner, the script separately saves that genome to `winner.pkl`.
 
 ## data.json
 
